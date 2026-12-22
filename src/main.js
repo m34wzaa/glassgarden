@@ -455,6 +455,15 @@ overlay.addEventListener('click', () => begin());
 document.addEventListener('pointerlockchange', () => {
   state.pointerLocked = document.pointerLockElement === renderer.domElement;
 });
+renderer.domElement.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  let nearest = null, nd = 3;
+  for (const pl of plants) {
+    const d = pl.mesh.position.distanceTo(player.position);
+    if (d < nd) { nd = d; nearest = pl; }
+  }
+  if (nearest) nearest.blade.rotation.y += (e.deltaY > 0 ? 0.2 : -0.2);
+}, { passive: false });
 window.addEventListener('mousemove', e => {
   if (!state.pointerLocked) return;
   const sens = parseFloat(localStorage.getItem('gg-sens') || '0.002');
