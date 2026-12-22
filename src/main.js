@@ -682,7 +682,7 @@ function checkWin() {
     let best = localStorage.getItem('gg-best');
     if (!best || parseFloat(elapsed) < parseFloat(best)) { best = elapsed; localStorage.setItem('gg-best', best); toast('New best time: ' + best + 's!'); }
     else { toast('The tree blooms! Time: ' + elapsed + 's (best ' + best + 's)'); }
-    showOverlay('The tree blooms', 'Time: ' + elapsed + 's. Best: ' + best + 's. The sky fills with light.');
+    showOverlay('The tree blooms', 'Time: ' + elapsed + 's. Best: ' + best + 's. The sky fills with light. Thanks for playing Glassgarden.');
   }
 }
 
