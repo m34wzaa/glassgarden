@@ -158,6 +158,21 @@ function growTree() {
 
 // Simple Web Audio chime
 let audioCtx = null;
+function footstep() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'square';
+    o.frequency.value = 180;
+    g.gain.value = 0.03;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+    o.stop(audioCtx.currentTime + 0.08);
+  } catch (e) {}
+}
+
 function ping() {
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -453,6 +468,14 @@ function updatePlayer(dt) {
     else {
       player.position.copy(state.respawn);
       state.velocity.set(0, 0, 0);
+    }
+  }
+
+  // footsteps
+  if (state.onGround && (keys['KeyW'] || keys['KeyA'] || keys['KeyS'] || keys['KeyD'])) {
+    if (!state._lastStep || (performance.now() - state._lastStep) > 350) {
+      state._lastStep = performance.now();
+      footstep();
     }
   }
 
