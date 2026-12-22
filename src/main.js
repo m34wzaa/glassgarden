@@ -93,6 +93,38 @@ addSoil(3, 1.5, -3);
 addSoil(-4, 2, -4);
 addSoil(0, 3, -7);
 
+// ---------- Save / Load ----------
+function save() {
+  try {
+    const data = {
+      health: state.health,
+      seeds: state.seeds,
+      moments: state.moments,
+      planted: soils.map((s, i) => s.planted ? { i, type: s.plant.type, portalRoom: s.plant.portalRoom } : null).filter(Boolean)
+    };
+    localStorage.setItem('glassgarden-save', JSON.stringify(data));
+  } catch (e) {}
+}
+function load() {
+  try {
+    const raw = localStorage.getItem('glassgarden-save');
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (typeof data.health === 'number') state.health = data.health;
+    if (typeof data.seeds === 'number') state.seeds = data.seeds;
+    if (typeof data.moments === 'number') state.moments = data.moments;
+    for (const rec of (data.planted || [])) {
+      const s = soils[rec.i];
+      if (!s || s.planted) continue;
+      s.planted = true;
+      const plant = makePlant(s.mesh.position.clone().add(new THREE.Vector3(0, 0.1, 0)), rec.type || 'mirror');
+      plant.portalRoom = (typeof rec.portalRoom === 'number') ? rec.portalRoom : null;
+      s.plant = plant;
+    }
+    growTree();
+  } catch (e) {}
+}
+
 // Central tree (goal) - dead glass
 const tree = new THREE.Group();
 const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 4, 8), new THREE.MeshPhysicalMaterial({ color: 0x888899, transmission: 0.4, transparent: true, opacity: 0.6 }));
@@ -166,15 +198,18 @@ function makePlant(pos, type = 'mirror') {
 
 // ---------- Echoes (enemies) ----------
 const echoes = [];
-function spawnEcho(pos) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 12), new THREE.MeshStandardMaterial({ color: 0x333344, emissive: 0x111122 }));
+function spawnEcho(pos, type = 'normal') {
+  const size = type === 'fast' ? 0.3 : type === 'heavy' ? 0.7 : 0.5;
+  const color = type === 'fast' ? 0x553366 : type === 'heavy' ? 0x222233 : 0x333344;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(size, 12, 12), new THREE.MeshStandardMaterial({ color, emissive: 0x111122 }));
   m.position.copy(pos);
   scene.add(m);
-  echoes.push({ mesh: m, velocity: new THREE.Vector3((Math.random()-0.5)*2, 0, (Math.random()-0.5)*2), alive: true });
+  echoes.push({ mesh: m, velocity: new THREE.Vector3((Math.random()-0.5)*2, 0, (Math.random()-0.5)*2), alive: true, type });
 }
-spawnEcho(new THREE.Vector3(2, 1, -2));
-spawnEcho(new THREE.Vector3(-3, 1, 3));
-spawnEcho(new THREE.Vector3(5, 2, 1));
+    spawnEcho(new THREE.Vector3(2, 1, -2), 'normal');
+    spawnEcho(new THREE.Vector3(-3, 1, 3), 'fast');
+    spawnEcho(new THREE.Vector3(5, 2, 1), 'heavy');
+load();
 
 // ---------- Light tracing ----------
 // sunDir: direction from scene toward sun
@@ -298,15 +333,16 @@ function reset() {
   // reset echoes
   for (const e of echoes) { if (e.alive) scene.remove(e.mesh); }
   echoes.length = 0;
-  spawnEcho(new THREE.Vector3(2, 1, -2));
-  spawnEcho(new THREE.Vector3(-3, 1, 3));
-  spawnEcho(new THREE.Vector3(5, 2, 1));
+  spawnEcho(new THREE.Vector3(2, 1, -2), 'normal');
+  spawnEcho(new THREE.Vector3(-3, 1, 3), 'fast');
+  spawnEcho(new THREE.Vector3(5, 2, 1), 'heavy');
   // central tree reset color
   tree.children.forEach(c => { if (c.material) { c.material.color.set(0x888899); c.material.opacity = 0.6; } });
   overlay.classList.remove('hidden');
   overlay.querySelector('h1').textContent = 'Glassgarden';
   overlay.querySelector('p').textContent = 'Reset. Click to begin.';
   state.started = false;
+  try { localStorage.removeItem('glassgarden-save'); } catch (e) {}
 }
 
 function currentPlatforms() {
@@ -405,6 +441,7 @@ function tryPlant() {
       const plant = makePlant(s.mesh.position.clone().add(new THREE.Vector3(0, 0.1, 0)), type);
       s.plant = plant;
       chime();
+      save();
       // assign portal room if this soil is in moment? We'll assign first 3 planted as portals to rooms
       if (state.moments < 3 && plants.filter(p => p.portalRoom !== null).length < 3) {
         // assign next unassigned room
@@ -438,6 +475,7 @@ function tryPortal() {
       state.moments = Math.min(state.momentGoal, state.moments + 1);
       growTree();
       chime();
+      save();
       state.inMoment = false;
       player.position.copy(state.momentReturn.pos);
       state.velocity.set(0, 0, 0);
@@ -480,8 +518,9 @@ function updateEchoes(dt) {
       e.velocity.x += (Math.random() - 0.5) * 0.5 * dt * 10;
       e.velocity.z += (Math.random() - 0.5) * 0.5 * dt * 10;
     }
-    e.velocity.x = Math.max(-3, Math.min(3, e.velocity.x));
-    e.velocity.z = Math.max(-3, Math.min(3, e.velocity.z));
+    const cap = e.type === 'fast' ? 5 : e.type === 'heavy' ? 1.5 : 3;
+    e.velocity.x = Math.max(-cap, Math.min(cap, e.velocity.x));
+    e.velocity.z = Math.max(-cap, Math.min(cap, e.velocity.z));
     e.mesh.position.addScaledVector(e.velocity, dt);
     // keep on ground-ish
     if (e.mesh.position.y < 0.5) e.mesh.position.y = 0.5;
@@ -499,7 +538,7 @@ function updateEchoes(dt) {
     }
     // hit player
     if (e.mesh.position.distanceTo(player.position) < 1.0) {
-      state.health--;
+      state.health -= (e.type === 'heavy' ? 2 : 1);
       // knockback
       const dir = player.position.clone().sub(e.mesh.position).normalize();
       state.velocity.add(dir.multiplyScalar(5));
@@ -511,8 +550,9 @@ function updateEchoes(dt) {
   // respawn echoes if all dead
   if (echoes.every(e => !e.alive)) {
     echoes.length = 0;
-    spawnEcho(new THREE.Vector3(2, 1, -2));
-    spawnEcho(new THREE.Vector3(-3, 1, 3));
+    spawnEcho(new THREE.Vector3(2, 1, -2), 'normal');
+    spawnEcho(new THREE.Vector3(-3, 1, 3), 'fast');
+    spawnEcho(new THREE.Vector3(5, 2, 1), 'heavy');
   }
 }
 
