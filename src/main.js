@@ -863,6 +863,14 @@ function loop() {
     }
   }
 
+  // win camera orbit
+  if (state.win) {
+    const t = (performance.now() / 1000) * 0.8;
+    const center = tree.position.clone();
+    camera.position.set(center.x + Math.cos(t) * 12, center.y + 6, center.z + Math.sin(t) * 12);
+    camera.lookAt(center.x, center.y + 2, center.z);
+  }
+
   dust.rotation.y += dt * 0.05;
   updateHUD();
   renderer.render(scene, camera);
