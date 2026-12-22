@@ -23,6 +23,7 @@ const state = {
   started: false,
   startTime: 0,
   invuln: 0,
+  shake: 0,
   health: 3, // cracks before shatter
   seeds: 5,
   moments: 0,
@@ -532,6 +533,10 @@ function updatePlayer(dt) {
     camera.rotation.y = state.yaw;
     camera.rotation.x = state.pitch;
   }
+  if (state.shake > 0) {
+    camera.position.x += (Math.random() - 0.5) * state.shake * 0.5;
+    camera.position.y += (Math.random() - 0.5) * state.shake * 0.5;
+  }
   camera.rotation.order = 'YXZ';
   camera.rotation.y = state.yaw;
   camera.rotation.x = state.pitch;
@@ -690,6 +695,7 @@ function updateEchoes(dt) {
     if (e.mesh.position.distanceTo(player.position) < 1.0) {
       state.health -= (e.type === 'heavy' ? 2 : 1);
       state.invuln = 1.5;
+      state.shake = 0.4;
       // knockback
       const dir = player.position.clone().sub(e.mesh.position).normalize();
       state.velocity.add(dir.multiplyScalar(5));
@@ -936,6 +942,7 @@ function loop() {
   }
 
   state.invuln = Math.max(0, state.invuln - dt);
+  state.shake = Math.max(0, state.shake - dt);
   dust.rotation.y += dt * 0.05;
   // soil highlight
   for (const s of soils) {
