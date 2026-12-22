@@ -22,6 +22,7 @@ scene.add(sun);
 const state = {
   started: false,
   startTime: 0,
+  invuln: 0,
   health: 3, // cracks before shatter
   seeds: 5,
   moments: 0,
@@ -503,7 +504,7 @@ function updatePlayer(dt) {
     else {
       player.position.copy(state.respawn);
       state.velocity.set(0, 0, 0);
-    }
+      state.invuln = 2;
   }
 
   // footsteps
@@ -684,8 +685,10 @@ function updateEchoes(dt) {
       continue;
     }
     // hit player
+    if (state.invuln > 0) continue;
     if (e.mesh.position.distanceTo(player.position) < 1.0) {
       state.health -= (e.type === 'heavy' ? 2 : 1);
+      state.invuln = 1.5;
       // knockback
       const dir = player.position.clone().sub(e.mesh.position).normalize();
       state.velocity.add(dir.multiplyScalar(5));
@@ -931,6 +934,7 @@ function loop() {
     camera.lookAt(center.x, center.y + 2, center.z);
   }
 
+  state.invuln = Math.max(0, state.invuln - dt);
   dust.rotation.y += dt * 0.05;
   // soil highlight
   for (const s of soils) {
