@@ -264,6 +264,7 @@ function spawnEcho(pos, type = 'normal') {
     spawnEcho(new THREE.Vector3(-3, 1, 3), 'fast');
     spawnEcho(new THREE.Vector3(5, 2, 1), 'heavy');
     spawnEcho(new THREE.Vector3(14, 1, -6), 'fast');
+    spawnEcho(new THREE.Vector3(-10, 4, -7), 'heavy');
 load();
 
 // ---------- Light tracing ----------
@@ -417,6 +418,7 @@ function reset() {
   spawnEcho(new THREE.Vector3(-3, 1, 3), 'fast');
   spawnEcho(new THREE.Vector3(5, 2, 1), 'heavy');
   spawnEcho(new THREE.Vector3(14, 1, -6), 'fast');
+  spawnEcho(new THREE.Vector3(-10, 4, -7), 'heavy');
   // central tree reset color
   tree.children.forEach(c => { if (c.material) { c.material.color.set(0x888899); c.material.opacity = 0.6; } });
   overlay.classList.remove('hidden');
@@ -664,6 +666,7 @@ function updateEchoes(dt) {
     spawnEcho(new THREE.Vector3(-3, 1, 3), 'fast');
     spawnEcho(new THREE.Vector3(5, 2, 1), 'heavy');
     spawnEcho(new THREE.Vector3(14, 1, -6), 'fast');
+    spawnEcho(new THREE.Vector3(-10, 4, -7), 'heavy');
   }
 }
 
