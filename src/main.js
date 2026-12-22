@@ -138,19 +138,28 @@ function chime() {
 }
 
 // ---------- Plants / mirrors ----------
-const plants = []; // { mesh, mirrorNormal, portalTo (room index or null), soilRef }
-function makePlant(pos, isMirror = true) {
+const plants = []; // { mesh, blade, lit, portalRoom, type, growT }
+function makePlant(pos, type = 'mirror') {
   const g = new THREE.Group();
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.2, 6), new THREE.MeshPhysicalMaterial({ color: 0xcfe9ff, transmission: 0.7, transparent: true, opacity: 0.8 }));
+  const color = type === 'prism' ? 0xffe0a0 : 0xcfe9ff;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.2, 6), new THREE.MeshPhysicalMaterial({ color, transmission: 0.7, transparent: true, opacity: 0.8 }));
   stem.position.y = 0.6;
   g.add(stem);
-  const blade = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.2), new THREE.MeshPhysicalMaterial({ color: 0xcfe9ff, transmission: 0.8, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+  const blade = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.2), new THREE.MeshPhysicalMaterial({ color, transmission: 0.8, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
   blade.position.y = 1.2;
   blade.rotation.y = Math.random() * Math.PI;
   g.add(blade);
+  // prism marker
+  if (type === 'prism') {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.04, 8, 16), new THREE.MeshStandardMaterial({ color: 0xffaa00, emissive: 0x332200 }));
+    ring.position.y = 1.2;
+    ring.rotation.x = Math.PI / 2;
+    g.add(ring);
+  }
+  g.scale.set(0.01, 0.01, 0.01);
   g.position.copy(pos);
   scene.add(g);
-  const plant = { mesh: g, blade, lit: false, portalRoom: null };
+  const plant = { mesh: g, blade, lit: false, portalRoom: null, type, growT: 0 };
   plants.push(plant);
   return plant;
 }
@@ -220,26 +229,27 @@ function traceLight() {
     // reflected = incident - 2*(incident·n)*n
     const dot = incident.dot(n);
     const reflected = incident.clone().sub(n.clone().multiplyScalar(2 * dot));
-    // trace reflected ray from plant
+    const angles = pl.type === 'prism' ? [-0.26, 0.26] : [0];
     const origin = pl.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0));
-    const rc = new THREE.Raycaster(origin, reflected.normalize());
-    const targets = platforms.map(p => p.mesh);
-    const hits = rc.intersectObjects(targets);
-    for (const h of hits) {
-      if (h.distance > 60) break;
-      // find platform
-      const pp = platforms.find(p => p.mesh === h.object);
-      if (pp) pp.lit = true;
-      break;
-    }
-    // also light plants in beam
-    for (const pl2 of plants) {
-      if (pl2 === pl) continue;
-      const v = pl2.mesh.position.clone().add(new THREE.Vector3(0,1.2,0)).sub(origin);
-      const t = v.dot(reflected);
-      if (t > 0 && t < 60) {
-        const perp = v.clone().sub(reflected.clone().multiplyScalar(t / reflected.lengthSq()));
-        if (perp.length() < 1.5) pl2.lit = true;
+    for (const a of angles) {
+      const r = reflected.clone().applyAxisAngle(new THREE.Vector3(0,1,0), a);
+      const rc = new THREE.Raycaster(origin, r.normalize());
+      const targets = platforms.map(p => p.mesh);
+      const hits = rc.intersectObjects(targets);
+      for (const h of hits) {
+        if (h.distance > 60) break;
+        const pp = platforms.find(p => p.mesh === h.object);
+        if (pp) pp.lit = true;
+        break;
+      }
+      for (const pl2 of plants) {
+        if (pl2 === pl) continue;
+        const v = pl2.mesh.position.clone().add(new THREE.Vector3(0,1.2,0)).sub(origin);
+        const t = v.dot(r);
+        if (t > 0 && t < 60) {
+          const perp = v.clone().sub(r.clone().multiplyScalar(t / r.lengthSq()));
+          if (perp.length() < 1.5) pl2.lit = true;
+        }
       }
     }
   }
@@ -349,6 +359,7 @@ function updatePlayer(dt) {
 
   // fall death
   if (player.position.y < -20) {
+    spawnShatter(player.position.clone());
     state.health--;
     if (state.health <= 0) { state.lose = true; showOverlay('Shattered', 'No seeds left. The garden resets.'); }
     else {
@@ -384,14 +395,16 @@ function updatePlayer(dt) {
 
 function tryPlant() {
   if (state.seeds <= 0) return;
+  const type = keys['ShiftLeft'] ? 'prism' : 'mirror';
   for (const s of soils) {
     if (s.planted) continue;
     const d = s.mesh.position.distanceTo(player.position);
     if (d < 2.2) {
       s.planted = true;
       state.seeds--;
-      const plant = makePlant(s.mesh.position.clone().add(new THREE.Vector3(0, 0.1, 0)));
+      const plant = makePlant(s.mesh.position.clone().add(new THREE.Vector3(0, 0.1, 0)), type);
       s.plant = plant;
+      chime();
       // assign portal room if this soil is in moment? We'll assign first 3 planted as portals to rooms
       if (state.moments < 3 && plants.filter(p => p.portalRoom !== null).length < 3) {
         // assign next unassigned room
@@ -492,7 +505,7 @@ function updateEchoes(dt) {
       state.velocity.add(dir.multiplyScalar(5));
       // remove echo temporarily? dissolve by moving away
       e.mesh.position.add(new THREE.Vector3((Math.random()-0.5)*4, 0, (Math.random()-0.5)*4));
-      if (state.health <= 0) { state.lose = true; showOverlay('Shattered', 'An echo caught you.'); }
+      if (state.health <= 0) { spawnShatter(player.position.clone()); state.lose = true; showOverlay('Shattered', 'An echo caught you.'); }
     }
   }
   // respawn echoes if all dead
@@ -522,6 +535,43 @@ dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
 const dustMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.08, transparent: true, opacity: 0.35, depthWrite: false });
 const dust = new THREE.Points(dustGeo, dustMat);
 scene.add(dust);
+
+// ---------- Shatter particles ----------
+const shatters = [];
+function noiseBurst() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const bufferSize = audioCtx.sampleRate * 0.3;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buffer;
+    const g = audioCtx.createGain();
+    g.gain.value = 0.2;
+    src.connect(g); g.connect(audioCtx.destination);
+    src.start();
+  } catch (e) {}
+}
+
+function spawnShatter(pos) {
+  const count = 80;
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  const velocities = [];
+  for (let i = 0; i < count; i++) {
+    positions[i*3] = pos.x;
+    positions[i*3+1] = pos.y;
+    positions[i*3+2] = pos.z;
+    velocities.push(new THREE.Vector3((Math.random()-0.5)*6, Math.random()*6, (Math.random()-0.5)*6));
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({ color: 0xbfeaff, size: 0.15, transparent: true, opacity: 1, depthWrite: false });
+  const pts = new THREE.Points(geo, mat);
+  scene.add(pts);
+  shatters.push({ pts, velocities, life: 1.0 });
+  noiseBurst();
+}
 
 // ---------- Main loop ----------
 let last = performance.now();
@@ -560,12 +610,46 @@ function loop() {
     }
   }
   for (const pl of plants) {
+    if (pl.growT < 1) {
+      pl.growT = Math.min(1, pl.growT + dt * 2);
+      const s = pl.growT;
+      pl.mesh.scale.set(s, s, s);
+    }
     if (pl.lit) {
       pl.blade.material.emissive = new THREE.Color(0xffdd88);
       pl.blade.material.emissiveIntensity = 0.6;
     } else {
       pl.blade.material.emissive = new THREE.Color(0x000000);
       pl.blade.material.emissiveIntensity = 0;
+    }
+  }
+
+  // day/night sky
+  const sunY = sun.position.y;
+  const t = Math.max(0, Math.min(1, (sunY + 10) / 40));
+  const day = new THREE.Color(0x87b5d6);
+  const night = new THREE.Color(0x0a1a3a);
+  const sky = night.clone().lerp(day, t);
+  scene.background.copy(sky);
+  scene.fog.color.copy(sky);
+  ambient.intensity = 0.15 + 0.3 * t;
+
+  // update shatters
+  for (let i = shatters.length - 1; i >= 0; i--) {
+    const sh = shatters[i];
+    sh.life -= dt;
+    const arr = sh.pts.geometry.attributes.position.array;
+    for (let j = 0; j < sh.velocities.length; j++) {
+      sh.velocities[j].y -= 9.8 * dt;
+      arr[j*3] += sh.velocities[j].x * dt;
+      arr[j*3+1] += sh.velocities[j].y * dt;
+      arr[j*3+2] += sh.velocities[j].z * dt;
+    }
+    sh.pts.geometry.attributes.position.needsUpdate = true;
+    sh.pts.material.opacity = Math.max(0, sh.life);
+    if (sh.life <= 0) {
+      scene.remove(sh.pts);
+      shatters.splice(i, 1);
     }
   }
 
