@@ -719,7 +719,8 @@ function updateEchoes(dt) {
 // ---------- HUD ----------
 const hud = document.getElementById('hud');
 function updateHUD() {
-  hud.textContent = `Health (cracks): ${state.health}\nSeeds: ${state.seeds}\nMoments: ${state.moments}/${state.momentGoal}\n${state.inMoment ? 'In a moment. Find a lit plant to return.' : ''}`;
+  const portalCount = plants.filter(p => p.portalRoom !== null).length;
+  hud.textContent = `Health (cracks): ${state.health}\nSeeds: ${state.seeds}\nMoments: ${state.moments}/${state.momentGoal}\nPortals: ${portalCount}/3\n${state.inMoment ? 'In a moment. Press E to return.' : ''}`;
 }
 
 // ---------- Dust motes ----------
