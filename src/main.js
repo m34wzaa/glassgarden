@@ -158,6 +158,21 @@ function growTree() {
 
 // Simple Web Audio chime
 let audioCtx = null;
+function ping() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'triangle';
+    o.frequency.value = 220;
+    g.gain.value = 0.12;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+    o.stop(audioCtx.currentTime + 0.25);
+  } catch (e) {}
+}
+
 function chime() {
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -550,6 +565,7 @@ function updateEchoes(dt) {
       // remove echo temporarily? dissolve by moving away
       e.mesh.position.add(new THREE.Vector3((Math.random()-0.5)*4, 0, (Math.random()-0.5)*4));
       if (state.health <= 0) { spawnShatter(player.position.clone()); state.lose = true; showOverlay('Shattered', 'An echo caught you.'); }
+      else { ping(); }
     }
   }
   // respawn echoes if all dead
