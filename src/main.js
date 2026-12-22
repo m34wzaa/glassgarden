@@ -22,6 +22,7 @@ scene.add(sun);
 const state = {
   started: false,
   startTime: 0,
+  muted: false,
   invuln: 0,
   shake: 0,
   health: 3, // cracks before shatter
@@ -178,6 +179,7 @@ function growTree() {
 // Simple Web Audio chime
 let audioCtx = null;
 function footstep() {
+  if (state.muted) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const o = audioCtx.createOscillator();
@@ -193,6 +195,7 @@ function footstep() {
 }
 
 function ping() {
+  if (state.muted) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const o = audioCtx.createOscillator();
@@ -217,6 +220,7 @@ function toast(msg) {
 }
 
 function whoosh() {
+  if (state.muted) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const o = audioCtx.createOscillator();
@@ -233,6 +237,7 @@ function whoosh() {
 }
 
 function chime() {
+  if (state.muted) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const o = audioCtx.createOscillator();
@@ -375,6 +380,7 @@ const keys = {};
 window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyH') { const h = document.getElementById('help'); if (h) h.style.display = h.style.display === 'flex' ? 'none' : 'flex'; }
  if (e.code === 'KeyM') { const mm = document.getElementById('minimap'); if (mm) mm.style.display = mm.style.display === 'none' ? 'block' : 'none'; }
  if (e.code === 'KeyV') { state.camMode = state.camMode === 'first' ? 'third' : 'first'; }
+ if (e.code === 'KeyU') { state.muted = !state.muted; toast(state.muted ? 'Muted' : 'Unmuted'); try { if (audioCtx) { if (state.muted) audioCtx.suspend(); else audioCtx.resume(); } } catch (e) {} }
  if (e.code === 'KeyX') {
    let nearest = null, nd = 2.5;
    for (const pl of plants) {
@@ -412,6 +418,7 @@ window.addEventListener('keyup', e => { keys[e.code] = false; });
 const overlay = document.getElementById('overlay');
 let windNode = null;
 function startWind() {
+  if (state.muted) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (windNode) return;
@@ -811,6 +818,7 @@ scene.add(rain);
 // ---------- Shatter particles ----------
 const shatters = [];
 function noiseBurst() {
+  if (state.muted) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const bufferSize = audioCtx.sampleRate * 0.3;
