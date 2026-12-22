@@ -21,6 +21,7 @@ scene.add(sun);
 // ---------- Game state ----------
 const state = {
   started: false,
+  startTime: 0,
   health: 3, // cracks before shatter
   seeds: 5,
   moments: 0,
@@ -393,7 +394,7 @@ function startWind() {
 }
 function begin() {
   if (state.started) return;
-  state.started = true; overlay.classList.add('hidden'); renderer.domElement.requestPointerLock();
+  state.started = true; state.startTime = performance.now(); overlay.classList.add('hidden'); renderer.domElement.requestPointerLock();
   startWind();
   const v = document.getElementById('sensVal');
   if (v) v.textContent = parseFloat(localStorage.getItem('gg-sens') || '0.002').toFixed(4);
@@ -623,8 +624,11 @@ function checkWin() {
     // bloom tree
     tree.children.forEach(c => { if (c.material) { c.material.color.set(0xffd700); c.material.opacity = 0.9; c.material.emissive = new THREE.Color(0xffaa00); } });
     state.win = true;
-    toast('The tree blooms!');
-    showOverlay('The tree blooms', 'The sky fills with light. You win.');
+    const elapsed = ((performance.now() - state.startTime) / 1000).toFixed(1);
+    let best = localStorage.getItem('gg-best');
+    if (!best || parseFloat(elapsed) < parseFloat(best)) { best = elapsed; localStorage.setItem('gg-best', best); toast('New best time: ' + best + 's!'); }
+    else { toast('The tree blooms! Time: ' + elapsed + 's (best ' + best + 's)'); }
+    showOverlay('The tree blooms', 'Time: ' + elapsed + 's. Best: ' + best + 's. The sky fills with light.');
   }
 }
 
