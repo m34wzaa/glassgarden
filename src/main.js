@@ -102,6 +102,11 @@ addPlatform(16, 1.5, -8, 3, 3);
 addPlatform(10, 2, -9, 3, 3);
 addSoil(12, 0, -5);
 addSoil(16, 1.5, -8);
+// third garden area (high)
+addPlatform(-8, 4, -8, 4, 4);
+addPlatform(-12, 5.5, -6, 3, 3);
+addSoil(-8, 4, -8);
+addSoil(-12, 5.5, -6);
 
 // ---------- Save / Load ----------
 function save() {
