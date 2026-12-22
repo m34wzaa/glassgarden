@@ -31,6 +31,7 @@ const state = {
   yaw: 0,
   pitch: 0,
   pointerLocked: false,
+  camMode: 'first',
   inMoment: false,
   momentReturn: null,
   win: false,
@@ -350,6 +351,7 @@ function traceLight() {
 const keys = {};
 window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyH') { const h = document.getElementById('help'); if (h) h.style.display = h.style.display === 'flex' ? 'none' : 'flex'; }
  if (e.code === 'KeyM') { const mm = document.getElementById('minimap'); if (mm) mm.style.display = mm.style.display === 'none' ? 'block' : 'none'; }
+ if (e.code === 'KeyV') { state.camMode = state.camMode === 'first' ? 'third' : 'first'; }
  if (e.code === 'KeyP') { const s = document.getElementById('settings'); if (s) s.style.display = s.style.display === 'flex' ? 'none' : 'flex'; }
  if (e.code === 'Equal' || e.code === 'NumpadAdd') {
    const cur = parseFloat(localStorage.getItem('gg-sens') || '0.002');
@@ -517,7 +519,16 @@ function updatePlayer(dt) {
     bob = Math.sin(performance.now() * 0.012) * 0.06;
   }
   // camera follow
-  camera.position.copy(player.position).add(new THREE.Vector3(0, 0.6 + bob, 0));
+  if (state.camMode === 'third') {
+    const back = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)).multiplyScalar(6);
+    camera.position.copy(player.position).add(back).add(new THREE.Vector3(0, 3 + bob, 0));
+    camera.lookAt(player.position.x, player.position.y + 1, player.position.z);
+  } else {
+    camera.position.copy(player.position).add(new THREE.Vector3(0, 0.6 + bob, 0));
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = state.yaw;
+    camera.rotation.x = state.pitch;
+  }
   camera.rotation.order = 'YXZ';
   camera.rotation.y = state.yaw;
   camera.rotation.x = state.pitch;
