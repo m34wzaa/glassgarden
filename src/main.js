@@ -935,6 +935,11 @@ function loop() {
     }
   }
 
+  // win tree pulse
+  if (state.win) {
+    const pulse = 1 + Math.sin(performance.now() * 0.003) * 0.05;
+    tree.scale.setScalar((1 + state.momentGoal * 0.25) * pulse);
+  }
   // win camera orbit
   if (state.win) {
     const t = (performance.now() / 1000) * 0.8;
