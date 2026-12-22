@@ -511,8 +511,13 @@ function updatePlayer(dt) {
     }
   }
 
+  // camera bob
+  let bob = 0;
+  if (state.onGround && (keys['KeyW'] || keys['KeyA'] || keys['KeyS'] || keys['KeyD'])) {
+    bob = Math.sin(performance.now() * 0.012) * 0.06;
+  }
   // camera follow
-  camera.position.copy(player.position).add(new THREE.Vector3(0, 0.6, 0));
+  camera.position.copy(player.position).add(new THREE.Vector3(0, 0.6 + bob, 0));
   camera.rotation.order = 'YXZ';
   camera.rotation.y = state.yaw;
   camera.rotation.x = state.pitch;
