@@ -494,6 +494,7 @@ function tryPlant() {
       const plant = makePlant(s.mesh.position.clone().add(new THREE.Vector3(0, 0.1, 0)), type);
       s.plant = plant;
       chime();
+      if (!state._firstPlant) { state._firstPlant = true; toast('You planted your first glass plant.'); }
       save();
       // assign portal room if this soil is in moment? We'll assign first 3 planted as portals to rooms
       if (state.moments < 3 && plants.filter(p => p.portalRoom !== null).length < 3) {
