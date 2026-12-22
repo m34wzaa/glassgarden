@@ -874,7 +874,7 @@ function loop() {
 
   // player crack visual
   const pm = player.material;
-  pm.opacity = 0.5 + state.health * 0.12;
+  pm.opacity = (state.invuln > 0 && Math.floor(state.invuln * 10) % 2 === 0) ? 0.2 : (0.5 + state.health * 0.12);
   if (state.health <= 1) pm.color.set(0xff8888); else pm.color.set(0xbfeaff);
 
   // visual: lit platforms glow
