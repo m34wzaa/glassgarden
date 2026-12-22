@@ -698,6 +698,44 @@ function loop() {
     }
   }
 
+  // minimap
+  const mm = document.getElementById('minimap');
+  if (mm) {
+    const ctx = mm.getContext('2d');
+    ctx.clearRect(0, 0, 120, 120);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0,0,120,120);
+    const scale = 2.5;
+    const cx = 60, cy = 60;
+    // platforms
+    ctx.fillStyle = 'rgba(100,180,255,0.5)';
+    for (const p of platforms) {
+      const x = cx + p.mesh.position.x * scale;
+      const y = cy + p.mesh.position.z * scale;
+      ctx.fillRect(x - p.w*scale/2, y - p.d*scale/2, p.w*scale, p.d*scale);
+    }
+    // sun direction indicator
+    const sd = sun.userData.dir;
+    ctx.strokeStyle = '#ffdd66';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + sd.x * 30, cy + sd.z * 30);
+    ctx.stroke();
+    // player
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cx + player.position.x * scale, cy + player.position.z * scale, 3, 0, Math.PI*2);
+    ctx.fill();
+    // echoes
+    ctx.fillStyle = '#ff4444';
+    for (const e of echoes) {
+      if (!e.alive) continue;
+      ctx.beginPath();
+      ctx.arc(cx + e.mesh.position.x * scale, cy + e.mesh.position.z * scale, 2, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
   dust.rotation.y += dt * 0.05;
   updateHUD();
   renderer.render(scene, camera);
