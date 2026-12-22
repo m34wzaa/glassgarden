@@ -216,6 +216,22 @@ function toast(msg) {
   t._t = setTimeout(() => { t.style.opacity = '0'; }, 2000);
 }
 
+function whoosh() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(300, audioCtx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.3);
+    g.gain.value = 0.08;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    o.stop(audioCtx.currentTime + 0.4);
+  } catch (e) {}
+}
+
 function chime() {
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -609,6 +625,7 @@ function tryPortal() {
       player.position.copy(room.platforms[0].mesh.position.clone().add(new THREE.Vector3(0, 2, 0)));
       state.velocity.set(0, 0, 0);
       state.inMoment = true;
+      whoosh();
       return;
     }
   }
