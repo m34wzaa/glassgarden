@@ -739,6 +739,20 @@ const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.6, transpare
 const stars = new THREE.Points(starGeo, starMat);
 scene.add(stars);
 
+// ---------- Rain ----------
+const rainCount = 600;
+const rainGeo = new THREE.BufferGeometry();
+const rainPos = new Float32Array(rainCount * 3);
+for (let i = 0; i < rainCount; i++) {
+  rainPos[i*3] = (Math.random()-0.5)*80;
+  rainPos[i*3+1] = Math.random()*40;
+  rainPos[i*3+2] = (Math.random()-0.5)*80;
+}
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMat = new THREE.PointsMaterial({ color: 0xaaddff, size: 0.1, transparent: true, opacity: 0, depthWrite: false });
+const rain = new THREE.Points(rainGeo, rainMat);
+scene.add(rain);
+
 // ---------- Shatter particles ----------
 const shatters = [];
 function noiseBurst() {
@@ -837,6 +851,16 @@ function loop() {
   scene.fog.color.copy(sky);
   ambient.intensity = 0.15 + 0.3 * t;
   starMat.opacity = Math.max(0, 0.9 - t);
+  rainMat.opacity = (t < 0.4) ? 0.4 : 0;
+  // animate rain
+  if (rainMat.opacity > 0) {
+    const arr = rain.geometry.attributes.position.array;
+    for (let i = 0; i < rainCount; i++) {
+      arr[i*3+1] -= 25 * dt;
+      if (arr[i*3+1] < -5) arr[i*3+1] = 35;
+    }
+    rain.geometry.attributes.position.needsUpdate = true;
+  }
 
   // update shatters
   for (let i = shatters.length - 1; i >= 0; i--) {
