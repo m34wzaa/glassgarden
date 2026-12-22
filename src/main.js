@@ -159,6 +159,10 @@ for (let i = 0; i < 6; i++) {
 tree.position.set(0, 0, -10);
 scene.add(tree);
 
+// respawn beacon
+const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 6, 8), new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: 0.4 }));
+scene.add(beacon);
+
 function growTree() {
   const s = 1 + state.moments * 0.25;
   tree.scale.set(s, s, s);
@@ -959,6 +963,11 @@ function loop() {
   state.invuln = Math.max(0, state.invuln - dt);
   state.shake = Math.max(0, state.shake - dt);
   dust.rotation.y += dt * 0.05;
+  // respawn beacon
+  beacon.position.copy(state.respawn);
+  beacon.position.y += 3;
+  beacon.material.opacity = 0.3 + Math.sin(performance.now() * 0.004) * 0.15;
+
   // soil highlight
   for (const s of soils) {
     if (s.planted) continue;
