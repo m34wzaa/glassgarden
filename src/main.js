@@ -173,6 +173,15 @@ function ping() {
   } catch (e) {}
 }
 
+function toast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._t);
+  t._t = setTimeout(() => { t.style.opacity = '0'; }, 2000);
+}
+
 function chime() {
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -495,6 +504,7 @@ function tryPortal() {
       state.moments = Math.min(state.momentGoal, state.moments + 1);
       growTree();
       chime();
+      toast('Moment collected!');
       save();
       state.inMoment = false;
       player.position.copy(state.momentReturn.pos);
@@ -511,6 +521,7 @@ function checkWin() {
     // bloom tree
     tree.children.forEach(c => { if (c.material) { c.material.color.set(0xffd700); c.material.opacity = 0.9; c.material.emissive = new THREE.Color(0xffaa00); } });
     state.win = true;
+    toast('The tree blooms!');
     showOverlay('The tree blooms', 'The sky fills with light. You win.');
   }
 }
