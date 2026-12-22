@@ -841,6 +841,7 @@ function loop() {
     }
   }
   for (const pl of plants) {
+    pl.blade.rotation.z = Math.sin(performance.now() * 0.001 + pl.mesh.position.x) * 0.1;
     if (pl.growT < 1) {
       pl.growT = Math.min(1, pl.growT + dt * 2);
       const s = pl.growT;
