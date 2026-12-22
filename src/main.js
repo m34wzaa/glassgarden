@@ -534,6 +534,12 @@ function tryPlant() {
         for (let i = 0; i < 3; i++) {
           if (!used.includes(i)) { plant.portalRoom = i; break; }
         }
+        if (plant.portalRoom !== null) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 8, 24), new THREE.MeshStandardMaterial({ color: 0xff66aa, emissive: 0x331122 }));
+          ring.position.y = 0.1;
+          ring.rotation.x = Math.PI / 2;
+          plant.mesh.add(ring);
+        }
       }
       break;
     }
