@@ -1005,6 +1005,9 @@ function loop() {
     }
   }
 
+  // tree glow at night
+  const nightAmt = Math.max(0, 0.6 - t);
+  tree.children.forEach(c => { if (c.material) { c.material.emissive = new THREE.Color(0x334466); c.material.emissiveIntensity = nightAmt * 0.4; } });
   // win tree pulse
   if (state.win) {
     const pulse = 1 + Math.sin(performance.now() * 0.003) * 0.05;
