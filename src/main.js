@@ -768,7 +768,8 @@ const hud = document.getElementById('hud');
 function updateHUD() {
   const portalCount = plants.filter(p => p.portalRoom !== null).length;
   const tod = sun.position.y > 10 ? 'Day' : sun.position.y > -5 ? 'Dusk' : 'Night';
-  hud.textContent = `Health (cracks): ${state.health}\nSeeds: ${state.seeds}\nMoments: ${state.moments}/${state.momentGoal}\nPortals: ${portalCount}/3\nTime: ${tod}\n${state.inMoment ? 'In a moment. Press E to return.' : ''}`;
+  const weather = rainMat.opacity > 0 ? 'Rain' : 'Clear';
+  hud.textContent = `Health (cracks): ${state.health}\nSeeds: ${state.seeds}\nMoments: ${state.moments}/${state.momentGoal}\nPortals: ${portalCount}/3\nTime: ${tod} (${weather})\n${state.inMoment ? 'In a moment. Press E to return.' : ''}`;
 }
 
 // ---------- Dust motes ----------
