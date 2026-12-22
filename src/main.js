@@ -349,7 +349,20 @@ function traceLight() {
 // ---------- Collision / movement ----------
 const keys = {};
 window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyH') { const h = document.getElementById('help'); if (h) h.style.display = h.style.display === 'flex' ? 'none' : 'flex'; }
- if (e.code === 'KeyM') { const mm = document.getElementById('minimap'); if (mm) mm.style.display = mm.style.display === 'none' ? 'block' : 'none'; } });
+ if (e.code === 'KeyM') { const mm = document.getElementById('minimap'); if (mm) mm.style.display = mm.style.display === 'none' ? 'block' : 'none'; }
+ if (e.code === 'KeyP') { const s = document.getElementById('settings'); if (s) s.style.display = s.style.display === 'flex' ? 'none' : 'flex'; }
+ if (e.code === 'Equal' || e.code === 'NumpadAdd') {
+   const cur = parseFloat(localStorage.getItem('gg-sens') || '0.002');
+   const next = Math.min(0.01, cur + 0.0005);
+   localStorage.setItem('gg-sens', String(next));
+   const v = document.getElementById('sensVal'); if (v) v.textContent = next.toFixed(4);
+ }
+ if (e.code === 'Minus' || e.code === 'NumpadSubtract') {
+   const cur = parseFloat(localStorage.getItem('gg-sens') || '0.002');
+   const next = Math.max(0.0005, cur - 0.0005);
+   localStorage.setItem('gg-sens', String(next));
+   const v = document.getElementById('sensVal'); if (v) v.textContent = next.toFixed(4);
+ } });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
 const overlay = document.getElementById('overlay');
@@ -380,6 +393,8 @@ function begin() {
   if (state.started) return;
   state.started = true; overlay.classList.add('hidden'); renderer.domElement.requestPointerLock();
   startWind();
+  const v = document.getElementById('sensVal');
+  if (v) v.textContent = parseFloat(localStorage.getItem('gg-sens') || '0.002').toFixed(4);
 }
 renderer.domElement.addEventListener('click', () => {
   if (!state.started) begin();
