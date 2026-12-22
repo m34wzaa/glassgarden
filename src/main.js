@@ -58,7 +58,7 @@ function worldX(px) { return (px / 824) * MAP_SIZE - MAP_SIZE / 2; }
 function worldZ(py) { return (py / 824) * MAP_SIZE - MAP_SIZE / 2; }
 
 const loader = new THREE.TextureLoader();
-loader.load('/map.jpg', (texture) => {
+loader.load(import.meta.env.BASE_URL + 'map.jpg', (texture) => {
   // Build heightmap from image luminance
   const img = texture.image;
   const canvas = document.createElement('canvas');
