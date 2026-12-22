@@ -562,6 +562,16 @@ function showOverlay(title, text) {
 function updateEchoes(dt) {
   for (const e of echoes) {
     if (!e.alive) continue;
+    // flee from light
+    for (const p of platforms) {
+      if (!p.lit) continue;
+      const d = p.mesh.position.distanceTo(e.mesh.position);
+      if (d < 4) {
+        const away = e.mesh.position.clone().sub(p.mesh.position).normalize();
+        e.velocity.x += away.x * 2 * dt * 10;
+        e.velocity.z += away.z * 2 * dt * 10;
+      }
+    }
     // chase player if close, else wander
     const toP = player.position.clone().sub(e.mesh.position);
     const dist = toP.length();
