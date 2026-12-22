@@ -384,8 +384,9 @@ document.addEventListener('pointerlockchange', () => {
 });
 window.addEventListener('mousemove', e => {
   if (!state.pointerLocked) return;
-  state.yaw -= e.movementX * 0.002;
-  state.pitch -= e.movementY * 0.002;
+  const sens = parseFloat(localStorage.getItem('gg-sens') || '0.002');
+  state.yaw -= e.movementX * sens;
+  state.pitch -= e.movementY * sens;
   state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch));
 });
 
