@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+console.log('[Glassgarden] module loading');
+window.addEventListener('error', (e) => console.error('[Glassgarden] global error:', e.message, 'at', e.filename + ':' + e.lineno));
+window.addEventListener('unhandledrejection', (e) => console.error('[Glassgarden] unhandled rejection:', e.reason));
 
 // ---------- Scene setup ----------
 const scene = new THREE.Scene();
@@ -127,6 +130,7 @@ function save() {
   } catch (e) {}
 }
 function load() {
+  console.log('[Glassgarden] load() called');
   try {
     const raw = localStorage.getItem('glassgarden-save');
     if (!raw) return;
@@ -295,18 +299,20 @@ function spawnEcho(pos, type = 'normal') {
     spawnEcho(new THREE.Vector3(5, 2, 1), 'heavy');
     spawnEcho(new THREE.Vector3(14, 1, -6), 'fast');
     spawnEcho(new THREE.Vector3(-10, 4, -7), 'heavy');
-load();
+try { load(); console.log('[Glassgarden] load() done'); } catch (e) { console.error('[Glassgarden] load() error:', e && e.stack ? e.stack : e); }
 
 // ---------- Light tracing ----------
 // sunDir: direction from scene toward sun
 let sunAngle = 0;
 function updateSun(dt) {
+  try {
   if (state.timeFrozen) return;
   sunAngle += dt * 0.3;
   const r = 40;
   sun.position.set(Math.cos(sunAngle) * r, 25, Math.sin(sunAngle) * r);
   // direction from origin to sun
   sun.userData.dir = sun.position.clone().normalize();
+  } catch (e) { console.error('[Glassgarden] updateSun error:', e && e.stack ? e.stack : e); }
 }
 
 function isLitBySun(point, normal) {
@@ -323,6 +329,7 @@ function isLitBySun(point, normal) {
 }
 
 function traceLight() {
+  try {
   // reset lit flags
   for (const p of platforms) p.lit = !!p.alwaysLit;
   for (const pl of plants) pl.lit = false;
@@ -375,6 +382,7 @@ function traceLight() {
       }
     }
   }
+  } catch (e) { console.error('[Glassgarden] traceLight error:', e && e.stack ? e.stack : e); }
 }
 
 // ---------- Collision / movement ----------
@@ -444,6 +452,7 @@ function startWind() {
   } catch (e) {}
 }
 function begin() {
+  console.log('[Glassgarden] begin() called, started=', state.started);
   if (state.started) return;
   state.started = true; state.startTime = performance.now(); overlay.classList.add('hidden'); renderer.domElement.requestPointerLock();
   startWind();
@@ -476,6 +485,7 @@ window.addEventListener('mousemove', e => {
 });
 
 function reset() {
+  console.log('[Glassgarden] reset() called');
   state.health = 3;
   state.seeds = 5;
   state.moments = 0;
@@ -514,6 +524,7 @@ function currentPlatforms() {
 }
 
 function updatePlayer(dt) {
+  try {
   if (state.win || state.lose) return;
   // movement input
   const forward = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
@@ -621,6 +632,7 @@ function updatePlayer(dt) {
     }
     if (nearest) nearest.blade.rotation.y += rot;
   }
+  } catch (e) { console.error('[Glassgarden] updatePlayer error:', e && e.stack ? e.stack : e); }
 }
 
 function tryPlant() {
@@ -713,6 +725,7 @@ function showOverlay(title, text) {
 
 // ---------- Echoes update ----------
 function updateEchoes(dt) {
+  try {
   for (const e of echoes) {
     if (!e.alive) continue;
     // flee from light
@@ -776,9 +789,11 @@ function updateEchoes(dt) {
     spawnEcho(new THREE.Vector3(-3, 1, 3), 'fast');
     spawnEcho(new THREE.Vector3(5, 2, 1), 'heavy');
     spawnEcho(new THREE.Vector3(14, 1, -6), 'fast');
-    spawnEcho(new THREE.Vector3(-10, 4, -7), 'heavy');
+        spawnEcho(new THREE.Vector3(-10, 4, -7), 'heavy');
   }
+  } catch (e) { console.error('[Glassgarden] updateEchoes error:', e && e.stack ? e.stack : e); }
 }
+
 
 // ---------- HUD ----------
 const hud = document.getElementById('hud');
@@ -875,6 +890,7 @@ function spawnShatter(pos) {
 // ---------- Main loop ----------
 let last = performance.now();
 function loop() {
+  try {
   requestAnimationFrame(loop);
   const now = performance.now();
   const dt = Math.min(0.05, (now - last) / 1000);
@@ -1044,8 +1060,9 @@ function loop() {
 
   updateHUD();
   renderer.render(scene, camera);
+  } catch (e) { console.error('[Glassgarden] loop error:', e && e.stack ? e.stack : e); }
 }
-loop();
+try { console.log('[Glassgarden] starting loop'); loop(); } catch (e) { console.error('[Glassgarden] loop start error:', e && e.stack ? e.stack : e); }
 
 window.addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
