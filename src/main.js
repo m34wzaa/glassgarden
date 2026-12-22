@@ -873,6 +873,14 @@ function loop() {
   }
 
   dust.rotation.y += dt * 0.05;
+  // soil highlight
+  for (const s of soils) {
+    if (s.planted) continue;
+    const near = s.mesh.position.distanceTo(player.position) < 2.2 && state.seeds > 0;
+    const target = near ? 1.3 : 1.0;
+    s.mesh.scale.lerp(new THREE.Vector3(target, target, target), 0.2);
+  }
+
   updateHUD();
   renderer.render(scene, camera);
 }
