@@ -505,6 +505,7 @@ function updatePlayer(dt) {
       player.position.copy(state.respawn);
       state.velocity.set(0, 0, 0);
       state.invuln = 2;
+    }
   }
 
   // footsteps
