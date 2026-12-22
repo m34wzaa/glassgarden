@@ -375,6 +375,25 @@ const keys = {};
 window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyH') { const h = document.getElementById('help'); if (h) h.style.display = h.style.display === 'flex' ? 'none' : 'flex'; }
  if (e.code === 'KeyM') { const mm = document.getElementById('minimap'); if (mm) mm.style.display = mm.style.display === 'none' ? 'block' : 'none'; }
  if (e.code === 'KeyV') { state.camMode = state.camMode === 'first' ? 'third' : 'first'; }
+ if (e.code === 'KeyX') {
+   let nearest = null, nd = 2.5;
+   for (const pl of plants) {
+     const d = pl.mesh.position.distanceTo(player.position);
+     if (d < nd) { nd = d; nearest = pl; }
+   }
+   if (nearest) {
+     scene.remove(nearest.mesh);
+     const idx = plants.indexOf(nearest);
+     if (idx >= 0) plants.splice(idx, 1);
+     // refund seed and unplant soil if matched
+     for (const s of soils) {
+       if (s.plant === nearest) { s.planted = false; s.plant = null; }
+     }
+     state.seeds = Math.min(9, state.seeds + 1);
+     toast('Pruned a plant. Seed refunded.');
+     save();
+   }
+ }
  if (e.code === 'KeyP') { const s = document.getElementById('settings'); if (s) s.style.display = s.style.display === 'flex' ? 'none' : 'flex'; }
  if (e.code === 'Equal' || e.code === 'NumpadAdd') {
    const cur = parseFloat(localStorage.getItem('gg-sens') || '0.002');
