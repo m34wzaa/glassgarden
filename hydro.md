@@ -2,138 +2,151 @@
 
 ## 1. Overview
 
-**Hydro** is a 3D mining and factory-automation game. The player digs for ore in a
-bounded world, washes dirt to extract minerals, builds conveyor lines to automate
-processing, and sells the finished minerals at a market for money. Money buys better
-tools, machines, and upgrades from in-game shops.
+**Hydro** is a 3D mining and factory-automation game inspired by Hydroneer. The player
+digs dirt by hand, washes it with water to find ore, sells minerals for HydroCoins,
+and buys machines that run on water power. Water is the only power source: pipes,
+valves, and pressure drive every machine.
 
-The design is inspired by Hydroneer: voxel-style dirt you dig with a shovel, water
-that washes dirt into ore, and a conveyor-based factory that runs itself once built.
+The world is bounded and small. Mining happens only at fixed dig sites. The player
+owns plots (claims) and buys deeper, richer dirt tiers over time.
 
 ## 2. Core Pillars
 
-1. **Hands-on mining** — early game is physical: shovel, pan, bucket.
-2. **Automation** — mid/late game is about building self-running lines.
-3. **Economy loop** — minerals become money; money buys machines; machines make more minerals.
-4. **Bounded world** — fixed map, finite ore deposits, planned layout.
+1. **Hands-on mining** — early game is physical: shovel, bucket, pan, brush.
+2. **Water power** — automation runs on pipes and pressure, not electricity.
+3. **No inventory** — the player carries one item at a time; tools and containers
+   move goods.
+4. **Bounded world** — fixed map, finite dig sites, planned layout.
 
 ## 3. World and Map
 
-- One fixed map, size roughly 500 m x 500 m (bounded, no infinite terrain).
-- Terrain is voxel-based dirt and rock, like Hydroneer.
-- Mining is allowed only in marked dig sites (not everywhere).
-- Each dig site has a finite amount of dirt and a hidden ore vein.
-- Water sources (rivers, ponds) sit near dig sites for washing.
-- A central hub area holds shops, market, storage, and base building.
-- Roads and paths connect hub to dig sites.
-- Day/night cycle and weather (rain raises water level, helps washing).
+- One fixed region, roughly the size of Hydroneer's Bastion area.
+- About 6 dig sites and 7 towns, some underground, some on hills.
+- Elevation matters: some shops sit underground and need an elevator.
+- Each dig site is a small plot of land you buy (claim) before digging.
+- Dirt is tiered by depth: shallow dirt is poor, deeper dirt is richer.
+- Water sources (rivers, ponds, lakes) sit next to dig sites.
+- Roads and paths connect towns and sites. Vehicles (hydro trucks, carts) move goods.
+- Day/night cycle and weather (rain raises water levels).
 
 ## 4. Mining Mechanic (Hydroneer-style)
 
-- Player uses a shovel to dig dirt blocks from the ground.
-- Dirt blocks fall as physics objects (voxel chunks).
-- Dirt contains a mix of stone, gems, and ore nuggets.
-- Player carries dirt in a bucket or loads it onto a conveyor/trolley.
-- Ore is not visible until dirt is washed.
-- Digging costs stamina; better shovels dig faster and deeper.
+- Player carries one item at a time (no inventory).
+- Dig with a shovel into a bucket. One bucket holds 4 scoops of dirt.
+- Pour the bucket into a pan. Fill the pan with water (bucket or submerge in river).
+- Brush the pan to wash dirt away and reveal ore, gems, and stone.
+- Pans have a capacity; extra ore falls out when full.
+- Dirt tier decides value: deeper dirt yields better ore.
 - Some spots need a pickaxe for hard rock.
-- Ore veins deplete; once empty the site yields only stone.
+- Dig sites deplete; once empty they yield only stone.
+- Vehicles and carts move dirt and goods in bulk.
 
-## 5. Processing and Washing
+## 5. Processing
 
-- Dirt is washed with water to separate ore from waste.
-- Washing station: dirt in, water in, ore + clean stone out.
-- Water is a resource: pumps, pipes, or buckets.
-- Gems drop rarely and are high value.
-- Crushed stone can be sold cheap or used as building material.
-- Refining: ore nuggets -> ingots at a smelter (fuel + time).
-- Higher tiers: gold, silver, gems, rare minerals.
+- **Washing** — dirt + water -> ore + stone (pan or harvester).
+- **Smelting** — ore nuggets -> ingots in a furnace (fuel + time).
+- **Gem polishing** — raw gems -> polished gems (grinder).
+- **Gem compression** — polished gems -> compressed gems (compressor, logic-driven).
+- **Sorting** — manual sorters or conveyor splitters route items by type.
+- **Crushing** — stone -> gravel (optional).
+- Water is a resource: intake pipes, straight pipes, valves, pressure tanks.
 
-## 6. Factory Automation
+## 6. Factory Automation (water-powered)
 
-Machines connect with conveyors. Each machine has input and output ports.
+Machines connect with conveyors and pipes. Each machine has input/output ports
+and needs water pressure to run.
 
+- **Water intake pipe** — pulls water from a river or pond.
+- **Straight pipe / valve** — routes and shuts off water.
+- **Pressure tank** — boosts flow with shards or shard bars.
+- **Drill** — water-powered; digs dirt chunks from a claim.
+- **Harvester** — water-powered; turns dirt chunks into resources.
 - **Conveyor belts** — move items along a path.
-- **Junctions / splitters** — route items.
-- **Washers** — process dirt into ore.
-- **Crushers** — break stone into gravel.
-- **Smelters** — turn ore into ingots.
+- **Splitters / junctions** — route items.
 - **Sorters** — filter by item type.
-- **Storage chests / bins** — buffer items.
-- **Pumps and pipes** — move water.
-- **Generators / fuel** — power for electric machines.
-- **Diggers** — auto-dig at a fixed spot (late game).
+- **Smelters** — turn ore into ingots.
+- **Gem polishers / compressors** — upgrade gems.
+- **Storage bins / chests** — buffer items.
+- **Logic cables** — advanced control for machines.
 - **Loaders / unloaders** — connect machines to storage.
 
-Goal: a line that runs from dig site -> washer -> sorter -> smelter -> storage -> market
-with little manual work.
+Goal: a line that runs from drill -> harvester -> conveyor -> sorter -> smelter ->
+storage -> market, with little manual work.
 
 ## 7. Economy and Market
 
-- A market building in the hub buys minerals.
-- Prices fluctuate with a simple supply/demand model.
-- Sell raw ore, ingots, gems, or processed goods.
-- Daily price board shows best sellers.
+- Currency: HydroCoins.
+- **Jeweler** — buys ore, ingots, gems, and crafted goods (rings, etc.).
+- **Grocer** — buys food (fish, vegetables, soup) and odd items.
+- **Stock Market** — buys only specific items; prices fluctuate with demand %.
+  Demand is shown as "DEMAND PERCENT" with up/down arrows. Sell when high.
+- Selling method: place items on the shop table; coins appear in a bucket.
 - Bulk selling gives a small bonus.
-- Contracts: NPC orders for X amount of a mineral by a deadline, for bonus pay.
-- No infinite money sink beyond upgrades; late game is optimization.
+- Contracts: NPC orders for a set amount of a mineral by a deadline, for bonus pay.
 
 ## 8. Main Menu and Shops
 
-Main menu layout inspired by Hydroneer:
+Title screen (Hydroneer-style):
 
-- Title screen with "New Game", "Continue", "Settings", "Quit".
-- In-game pause menu opens the same shop UI.
-- Shops are physical buildings in the hub, each sells a category:
-  - **Tool Shop** — shovels, pickaxes, pans, buckets, backpacks.
-  - **Machine Shop** — conveyors, washers, crushers, smelters, sorters, pumps.
-  - **Building Shop** — walls, floors, roofs, foundations, storage.
-  - **Upgrade Shop** — speed, capacity, efficiency upgrades.
-  - **Market** — sell minerals (not buy).
-- Each shop has a buy menu with item name, icon, price, and description.
-- Items are delivered to a pickup crate or carried by hand.
+- "New Game", "Continue", "Tutorial" (separate tutorial island), "Settings", "Quit".
+- Settings include an Input page to remap keys.
+
+Shops are physical buildings in towns and at dig sites, not a main-menu screen:
+
+- Each shop sells a category: Tools, Machines, Building, Upgrades, Vehicles.
+- Buying method (Hydroneer-style): put the wanted items on the buy platform,
+  put HydroCoins in the bucket, then click the buy button on the price board.
+- Items are delivered to the platform for pickup.
+- Some shops sit underground and need an elevator.
 - Shops restock daily; rare items rotate weekly.
 
 ## 9. Progression
 
-Tier 0 — Hand tools: shovel, pan, bucket. Manual everything.
-Tier 1 — Basic machines: conveyor, washer, storage. First automation.
+Tier 0 — Hand tools: shovel, pan, bucket, brush. Manual everything.
+Tier 1 — Basic machines: water intake pipe, drill, harvester, conveyor, pan catcher.
 Tier 2 — Smelting and sorting. Multi-step lines.
-Tier 3 — Auto-diggers, pumps, power. Hands-off mining.
-Tier 4 — Optimization, contracts, rare minerals.
+Tier 3 — Pressure tanks, gem polishers, logic control. Hands-off mining.
+Tier 4 — Vehicles, deep dirt tiers, contracts, rare minerals.
 
-Unlock gates: money + discovery of new dig sites + quest milestones.
+Unlock gates: money + purchase of new plots/claims + dirt depth + quest milestones.
 
 ## 10. Controls (PC, keyboard + mouse)
 
-- WASD move, mouse look.
+Hydroneer-style keybinds:
+
+- W/A/S/D move, mouse look.
+- E pick up / drop item.
+- Q enter/exit vehicle.
+- Space jump / vehicle handbrake.
+- C crouch.
+- Left Shift sprint.
+- R / T / Y rotate item on X / Y / Z.
+- Left Ctrl reverse rotation.
+- F vehicle mode.
+- B open wiki/guide.
 - Left click interact / dig / place.
-- Right click rotate / cancel.
-- E pick up / open UI.
-- Q drop / throw.
-- Tab inventory.
-- B build mode.
+- Right click cancel.
+- Tab inventory (none; placeholder).
 - Esc pause / menu.
-- Scroll wheel select hotbar.
 
 ## 11. Technical Stack
 
-- Engine: Unity (3D, physics, voxel terrain).
-- Language: C#.
-- Physics: Unity Physics (rigidbody dirt chunks).
-- Terrain: voxel grid with marching cubes or simple cube voxels.
-- Save system: JSON + binary for world state.
-- Audio: FMOD or Unity Audio.
-- Target: PC (Windows/Linux). Optional controller support.
+- Engine: Three.js (3D, WebGL, physics via cannon.js or rapier).
+- Language: JavaScript (ES modules) + Vite.
+- Physics: rigidbody dirt chunks and items.
+- Terrain: voxel grid, diggable only at owned claims.
+- Save system: JSON for world state, claims, machines, and inventory of placed items.
+- Audio: Web Audio API.
+- Target: PC browser. Optional controller support.
 
 ## 12. MVP Scope (first playable)
 
 1. One dig site with finite dirt and one ore type.
-2. Shovel digging + bucket carrying.
-3. One washer with water bucket.
+2. Shovel digging into bucket + pan washing with brush.
+3. One water intake pipe and one drill + harvester line.
 4. One conveyor and one storage bin.
-5. One market to sell ore.
-6. One shop to buy shovel and conveyor.
+5. One jeweler to sell ore.
+6. One shop to buy shovel and conveyor (platform + bucket + buy button).
 7. Save/load.
 8. Bounded 200 m map with hub + one site.
 
@@ -141,4 +154,4 @@ Unlock gates: money + discovery of new dig sites + quest milestones.
 
 - Voxel vs. heightmap terrain? (Voxel for dig feel.)
 - Multiplayer? (Out of scope for MVP.)
-- Modding support? (Later.)
+- Mobile support? (Later.)
