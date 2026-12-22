@@ -77,6 +77,8 @@ for (const room of momentRooms) {
   const p0 = addPlatform(o.x, 0, o.z, 5, 5, 0xffd9a0); p0.alwaysLit = true; room.platforms.push(p0);
   const p1 = addPlatform(o.x + 3, 1.2, o.z - 2, 2, 2, 0xffd9a0); p1.alwaysLit = true; room.platforms.push(p1);
   const p2 = addPlatform(o.x - 2, 2.4, o.z + 1, 2, 2, 0xffd9a0); p2.alwaysLit = true; room.platforms.push(p2);
+  const soil = addSoil(o.x, 0, o.z);
+  soil.free = true;
 }
 
 // Soil patches
@@ -85,7 +87,9 @@ function addSoil(x, y, z) {
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.2, 12), new THREE.MeshStandardMaterial({ color: 0x5a3a20 }));
   mesh.position.set(x, y + 0.1, z);
   scene.add(mesh);
-  soils.push({ mesh, planted: false, plant: null });
+  const so = { mesh, planted: false, plant: null, free: false };
+  soils.push(so);
+  return so;
 }
 addSoil(2, 0, 2);
 addSoil(-2, 0, -2);
@@ -437,7 +441,8 @@ function tryPlant() {
     const d = s.mesh.position.distanceTo(player.position);
     if (d < 2.2) {
       s.planted = true;
-      state.seeds--;
+      if (s.free) { state.seeds++; } else { state.seeds--; }
+      if (state.seeds < 0) state.seeds = 0;
       const plant = makePlant(s.mesh.position.clone().add(new THREE.Vector3(0, 0.1, 0)), type);
       s.plant = plant;
       chime();
