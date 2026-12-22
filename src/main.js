@@ -68,7 +68,7 @@ function addPlatform(x, y, z, w, d, color = 0x9fd6ff) {
 }
 
 // Starting area
-addPlatform(0, 0, 0, 6, 6);
+const startPlat = addPlatform(0, 0, 0, 6, 6); startPlat.alwaysLit = true;
 addPlatform(4, 1.5, -3, 3, 3);
 addPlatform(-4, 2, -4, 3, 3);
 addPlatform(0, 3, -7, 4, 4);
