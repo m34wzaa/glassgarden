@@ -580,6 +580,11 @@ function updatePlayer(dt) {
   if (state.onGround && (keys['KeyW'] || keys['KeyA'] || keys['KeyS'] || keys['KeyD'])) {
     bob = Math.sin(performance.now() * 0.012) * 0.06;
   }
+  // sprint FOV
+  const targetFov = keys['ShiftLeft'] ? 85 : 75;
+  camera.fov += (targetFov - camera.fov) * 0.1;
+  camera.updateProjectionMatrix();
+
   // camera follow
   if (state.camMode === 'third') {
     const back = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)).multiplyScalar(6);
