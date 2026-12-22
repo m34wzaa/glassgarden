@@ -4,11 +4,14 @@
 - First-person movement on glass platforms that hold weight only while lit.
 - Moving sun with light tracing through mirror plants.
 - Planting seeds into mirror plants; Q/F rotate nearest plant.
+- Prism plants split beams (Shift+E to plant).
 - Lit plants become portals to moment rooms; collect 3 moments to bloom tree.
-- Echo enemies chase player and dissolve in light.
-- Health/cracks, respawn, win/lose.
+- Echo enemies (normal/fast/heavy) chase player and dissolve in light.
+- Health/cracks, respawn, win/lose, glass shatter particles.
 - Tree grows with each moment; chime on collect.
 - Player glass darkens as health drops.
+- Day/night cycle sky, dust motes, minimap.
+- Save/load via localStorage; hidden seed rewards in moment rooms.
 
 ## Next ideas
 1. Prism plants that split one beam into two.
