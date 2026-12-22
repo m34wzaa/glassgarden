@@ -1,137 +1,582 @@
 import * as THREE from 'three';
 
+// ---------- Scene setup ----------
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
+scene.background = new THREE.Color(0x87b5d6);
+scene.fog = new THREE.Fog(0x87b5d6, 40, 120);
 
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
-camera.position.set(0, 80, 120);
-
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 500);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 
-const light = new THREE.DirectionalLight(0xffffff, 1.2);
-light.position.set(50, 100, 50);
-light.castShadow = true;
-scene.add(light);
-scene.add(new THREE.AmbientLight(0x606060));
+// Ambient + sun
+const ambient = new THREE.AmbientLight(0xffffff, 0.35);
+scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xfff4e0, 1.2);
+sun.position.set(20, 30, 10);
+scene.add(sun);
 
-// Orbit camera (drag to rotate, scroll to zoom)
-let isDragging = false, prevX = 0, prevY = 0;
-let theta = 0.8, phi = 0.6, radius = 160;
-function updateCamera() {
-  camera.position.x = radius * Math.sin(phi) * Math.cos(theta);
-  camera.position.y = radius * Math.cos(phi);
-  camera.position.z = radius * Math.sin(phi) * Math.sin(theta);
-  camera.lookAt(0, 0, 0);
+// ---------- Game state ----------
+const state = {
+  started: false,
+  health: 3, // cracks before shatter
+  seeds: 5,
+  moments: 0,
+  momentGoal: 3,
+  respawn: new THREE.Vector3(0, 4, 0),
+  velocity: new THREE.Vector3(),
+  onGround: false,
+  yaw: 0,
+  pitch: 0,
+  pointerLocked: false,
+  inMoment: false,
+  momentReturn: null,
+  win: false,
+  lose: false,
+};
+
+// ---------- Player (glass figure) ----------
+const player = new THREE.Mesh(
+  new THREE.CapsuleGeometry(0.4, 1.0, 4, 8),
+  new THREE.MeshPhysicalMaterial({ color: 0xbfeaff, transmission: 0.6, roughness: 0.1, thickness: 0.5, transparent: true, opacity: 0.85 })
+);
+player.position.copy(state.respawn);
+scene.add(player);
+
+// ---------- Platforms (glass panes) ----------
+// Each platform: { mesh, lit, basePos }
+const platforms = [];
+function addPlatform(x, y, z, w, d, color = 0x9fd6ff) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w, 0.2, d),
+    new THREE.MeshPhysicalMaterial({ color, transmission: 0.5, roughness: 0.05, transparent: true, opacity: 0.7 })
+  );
+  mesh.position.set(x, y, z);
+  scene.add(mesh);
+  const p = { mesh, lit: false, w, d, alwaysLit: false };
+  platforms.push(p);
+  return p;
 }
-updateCamera();
-renderer.domElement.addEventListener('mousedown', (e) => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
-renderer.domElement.addEventListener('mouseup', () => { isDragging = false; });
-renderer.domElement.addEventListener('mousemove', (e) => {
-  if (!isDragging) return;
-  theta -= (e.clientX - prevX) * 0.005;
-  phi = Math.max(0.1, Math.min(Math.PI / 2 - 0.05, phi + (e.clientY - prevY) * 0.005));
-  prevX = e.clientX; prevY = e.clientY;
-  updateCamera();
-});
-renderer.domElement.addEventListener('wheel', (e) => {
-  radius = Math.max(30, Math.min(400, radius + e.deltaY * 0.1));
-  updateCamera();
-});
 
-// Terrain
-const MAP_SIZE = 220;
-const SEGMENTS = 219;
-const geometry = new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE, SEGMENTS, SEGMENTS);
-geometry.rotateX(-Math.PI / 2);
-
-// Dig site marker positions (original 824x824 coords)
-const MARKERS = [
-  [376, 128], [612, 108], [656, 112], [696, 124], [716, 104],
-  [488, 184], [452, 296], [464, 308], [472, 344], [474, 346],
-  [304, 396], [332, 540], [532, 652], [668, 492],
+// Starting area
+addPlatform(0, 0, 0, 6, 6);
+addPlatform(4, 1.5, -3, 3, 3);
+addPlatform(-4, 2, -4, 3, 3);
+addPlatform(0, 3, -7, 4, 4);
+addPlatform(6, 4, 2, 3, 3);
+// Moment rooms offsets (clusters)
+const momentRooms = [
+  { offset: new THREE.Vector3(100, 0, 0), platforms: [] },
+  { offset: new THREE.Vector3(0, 0, 100), platforms: [] },
+  { offset: new THREE.Vector3(-100, 0, 0), platforms: [] },
 ];
+for (const room of momentRooms) {
+  const o = room.offset;
+  const p0 = addPlatform(o.x, 0, o.z, 5, 5, 0xffd9a0); p0.alwaysLit = true; room.platforms.push(p0);
+  const p1 = addPlatform(o.x + 3, 1.2, o.z - 2, 2, 2, 0xffd9a0); p1.alwaysLit = true; room.platforms.push(p1);
+  const p2 = addPlatform(o.x - 2, 2.4, o.z + 1, 2, 2, 0xffd9a0); p2.alwaysLit = true; room.platforms.push(p2);
+}
 
-function worldX(px) { return (px / 824) * MAP_SIZE - MAP_SIZE / 2; }
-function worldZ(py) { return (py / 824) * MAP_SIZE - MAP_SIZE / 2; }
+// Soil patches
+const soils = [];
+function addSoil(x, y, z) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.2, 12), new THREE.MeshStandardMaterial({ color: 0x5a3a20 }));
+  mesh.position.set(x, y + 0.1, z);
+  scene.add(mesh);
+  soils.push({ mesh, planted: false, plant: null });
+}
+addSoil(2, 0, 2);
+addSoil(-2, 0, -2);
+addSoil(3, 1.5, -3);
+addSoil(-4, 2, -4);
+addSoil(0, 3, -7);
 
-const loader = new THREE.TextureLoader();
-loader.load(import.meta.env.BASE_URL + 'map.jpg', (texture) => {
-  // Build heightmap from image luminance
-  const img = texture.image;
-  const canvas = document.createElement('canvas');
-  canvas.width = MAP_SIZE; canvas.height = MAP_SIZE;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(img, 0, 0, MAP_SIZE, MAP_SIZE);
-  const data = ctx.getImageData(0, 0, MAP_SIZE, MAP_SIZE).data;
+// Central tree (goal) - dead glass
+const tree = new THREE.Group();
+const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 4, 8), new THREE.MeshPhysicalMaterial({ color: 0x888899, transmission: 0.4, transparent: true, opacity: 0.6 }));
+trunk.position.y = 2;
+tree.add(trunk);
+for (let i = 0; i < 6; i++) {
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.1, 2, 6), new THREE.MeshPhysicalMaterial({ color: 0x888899, transparent: true, opacity: 0.6 }));
+  b.position.set(Math.cos(i) * 0.8, 3.5, Math.sin(i) * 0.8);
+  b.rotation.z = Math.cos(i) * 0.6;
+  b.rotation.x = Math.sin(i) * 0.6;
+  tree.add(b);
+}
+tree.position.set(0, 0, -10);
+scene.add(tree);
 
-  const pos = geometry.attributes.position;
-  const H_SCALE = 12;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
-    // map world x,z back to image u,v
-    const u = Math.floor(((x + MAP_SIZE / 2) / MAP_SIZE) * (MAP_SIZE - 1));
-    const v = Math.floor(((z + MAP_SIZE / 2) / MAP_SIZE) * (MAP_SIZE - 1));
-    const idx = (v * MAP_SIZE + u) * 4;
-    const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    let h = lum * H_SCALE;
-    // dig sites: depress terrain (holes)
-    for (const [py, px] of MARKERS) {
-      const wx = worldX(px), wz = worldZ(py);
-      const d = Math.hypot(x - wx, z - wz);
-      if (d < 4) {
-        h -= (4 - d) * 1.5;
+function growTree() {
+  const s = 1 + state.moments * 0.25;
+  tree.scale.set(s, s, s);
+  tree.children.forEach(c => {
+    if (c.material) {
+      const t = state.moments / state.momentGoal;
+      c.material.color.setRGB(0.5 + 0.5 * t, 0.5 + 0.3 * t, 0.6 - 0.2 * t);
+      c.material.opacity = 0.6 + 0.1 * t;
+    }
+  });
+}
+
+// Simple Web Audio chime
+let audioCtx = null;
+function chime() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'sine';
+    o.frequency.value = 660 + state.moments * 110;
+    g.gain.value = 0.15;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+    o.stop(audioCtx.currentTime + 0.6);
+  } catch (e) {}
+}
+
+// ---------- Plants / mirrors ----------
+const plants = []; // { mesh, mirrorNormal, portalTo (room index or null), soilRef }
+function makePlant(pos, isMirror = true) {
+  const g = new THREE.Group();
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.2, 6), new THREE.MeshPhysicalMaterial({ color: 0xcfe9ff, transmission: 0.7, transparent: true, opacity: 0.8 }));
+  stem.position.y = 0.6;
+  g.add(stem);
+  const blade = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.2), new THREE.MeshPhysicalMaterial({ color: 0xcfe9ff, transmission: 0.8, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+  blade.position.y = 1.2;
+  blade.rotation.y = Math.random() * Math.PI;
+  g.add(blade);
+  g.position.copy(pos);
+  scene.add(g);
+  const plant = { mesh: g, blade, lit: false, portalRoom: null };
+  plants.push(plant);
+  return plant;
+}
+
+// ---------- Echoes (enemies) ----------
+const echoes = [];
+function spawnEcho(pos) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 12), new THREE.MeshStandardMaterial({ color: 0x333344, emissive: 0x111122 }));
+  m.position.copy(pos);
+  scene.add(m);
+  echoes.push({ mesh: m, velocity: new THREE.Vector3((Math.random()-0.5)*2, 0, (Math.random()-0.5)*2), alive: true });
+}
+spawnEcho(new THREE.Vector3(2, 1, -2));
+spawnEcho(new THREE.Vector3(-3, 1, 3));
+spawnEcho(new THREE.Vector3(5, 2, 1));
+
+// ---------- Light tracing ----------
+// sunDir: direction from scene toward sun
+let sunAngle = 0;
+function updateSun(dt) {
+  sunAngle += dt * 0.3;
+  const r = 40;
+  sun.position.set(Math.cos(sunAngle) * r, 25, Math.sin(sunAngle) * r);
+  // direction from origin to sun
+  sun.userData.dir = sun.position.clone().normalize();
+}
+
+function isLitBySun(point, normal) {
+  const dir = sun.userData.dir.clone(); // toward sun
+  if (normal && normal.dot(dir) < 0.05) return false;
+  const origin = point.clone().add(new THREE.Vector3(0, 0.2, 0)).add(dir.clone().multiplyScalar(0.1));
+  const rc = new THREE.Raycaster(origin, dir);
+  const hits = rc.intersectObjects(platforms.map(p => p.mesh).concat(plants.map(p => p.mesh)), true);
+  for (const h of hits) {
+    if (h.distance < 0.5) continue;
+    if (h.distance < 70) return false;
+  }
+  return true;
+}
+
+function traceLight() {
+  // reset lit flags
+  for (const p of platforms) p.lit = !!p.alwaysLit;
+  for (const pl of plants) pl.lit = false;
+
+  // direct sun on platforms
+  for (const p of platforms) {
+    const pt = p.mesh.position.clone();
+    const n = new THREE.Vector3(0, 1, 0);
+    if (isLitBySun(pt, n)) p.lit = true;
+  }
+  // direct sun on plants (blade) -> lit
+  for (const pl of plants) {
+    const pt = pl.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0));
+    if (isLitBySun(pt, null)) pl.lit = true;
+  }
+
+  // mirror reflection: each lit plant reflects sun
+  for (const pl of plants) {
+    if (!pl.lit) continue;
+    // reflect sun ray off plant blade plane. Approx: blade normal horizontal random; use world up-ish.
+    // We'll treat plant as mirror with normal = blade normal
+    const blade = pl.blade;
+    blade.updateWorldMatrix(true, false);
+    const n = new THREE.Vector3(0, 0, 1).applyQuaternion(blade.quaternion).normalize();
+    const incident = sun.userData.dir.clone().negate(); // light direction (toward scene) = -sunDir
+    // reflected = incident - 2*(incident·n)*n
+    const dot = incident.dot(n);
+    const reflected = incident.clone().sub(n.clone().multiplyScalar(2 * dot));
+    // trace reflected ray from plant
+    const origin = pl.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0));
+    const rc = new THREE.Raycaster(origin, reflected.normalize());
+    const targets = platforms.map(p => p.mesh);
+    const hits = rc.intersectObjects(targets);
+    for (const h of hits) {
+      if (h.distance > 60) break;
+      // find platform
+      const pp = platforms.find(p => p.mesh === h.object);
+      if (pp) pp.lit = true;
+      break;
+    }
+    // also light plants in beam
+    for (const pl2 of plants) {
+      if (pl2 === pl) continue;
+      const v = pl2.mesh.position.clone().add(new THREE.Vector3(0,1.2,0)).sub(origin);
+      const t = v.dot(reflected);
+      if (t > 0 && t < 60) {
+        const perp = v.clone().sub(reflected.clone().multiplyScalar(t / reflected.lengthSq()));
+        if (perp.length() < 1.5) pl2.lit = true;
       }
     }
-    pos.setY(i, h);
   }
-  pos.needsUpdate = true;
-  geometry.computeVertexNormals();
+}
 
-  const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9 });
-  const terrain = new THREE.Mesh(geometry, material);
-  terrain.receiveShadow = true;
-  scene.add(terrain);
+// ---------- Collision / movement ----------
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyR') reset(); });
+window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-  // Dig site holes (dark cylinders) for clarity
-  const holeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 1 });
-  for (const [py, px] of MARKERS) {
-    const wx = worldX(px), wz = worldZ(py);
-    const hole = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 2, 24), holeMat);
-    hole.position.set(wx, 0.5, wz);
-    scene.add(hole);
-  }
-
-  // Pathways: raised flat strips along a few main routes (approximate)
-  const pathMat = new THREE.MeshStandardMaterial({ color: 0x8a7a5a, roughness: 0.95 });
-  // A few horizontal/vertical paths across the map
-  const paths = [
-    { x: 0, z: 0, w: MAP_SIZE, d: 2, rot: 0 },
-    { x: 0, z: 30, w: MAP_SIZE, d: 2, rot: 0 },
-    { x: 0, z: -40, w: MAP_SIZE, d: 2, rot: 0 },
-    { x: 40, z: 0, w: 2, d: MAP_SIZE, rot: 0 },
-    { x: -50, z: 0, w: 2, d: MAP_SIZE, rot: 0 },
-  ];
-  for (const p of paths) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.3, p.d), pathMat);
-    mesh.position.set(p.x, 0.6, p.z);
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
+const overlay = document.getElementById('overlay');
+function begin() {
+  if (state.started) return;
+  state.started = true; overlay.classList.add('hidden'); renderer.domElement.requestPointerLock();
+}
+renderer.domElement.addEventListener('click', () => {
+  if (!state.started) begin();
+  else if (!state.pointerLocked) renderer.domElement.requestPointerLock();
+});
+overlay.addEventListener('click', () => begin());
+document.addEventListener('pointerlockchange', () => {
+  state.pointerLocked = document.pointerLockElement === renderer.domElement;
+});
+window.addEventListener('mousemove', e => {
+  if (!state.pointerLocked) return;
+  state.yaw -= e.movementX * 0.002;
+  state.pitch -= e.movementY * 0.002;
+  state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch));
 });
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+function reset() {
+  state.health = 3;
+  state.seeds = 5;
+  state.moments = 0;
+  state.win = false;
+  state.lose = false;
+  state.inMoment = false;
+  state.momentReturn = null;
+  player.position.copy(state.respawn);
+  state.velocity.set(0, 0, 0);
+  // remove planted plants? keep simple: reset plants list visuals
+  for (const pl of plants) { scene.remove(pl.mesh); }
+  plants.length = 0;
+  // reset soils
+  for (const s of soils) { s.planted = false; s.plant = null; }
+  // reset echoes
+  for (const e of echoes) { if (e.alive) scene.remove(e.mesh); }
+  echoes.length = 0;
+  spawnEcho(new THREE.Vector3(2, 1, -2));
+  spawnEcho(new THREE.Vector3(-3, 1, 3));
+  spawnEcho(new THREE.Vector3(5, 2, 1));
+  // central tree reset color
+  tree.children.forEach(c => { if (c.material) { c.material.color.set(0x888899); c.material.opacity = 0.6; } });
+  overlay.classList.remove('hidden');
+  overlay.querySelector('h1').textContent = 'Glassgarden';
+  overlay.querySelector('p').textContent = 'Reset. Click to begin.';
+  state.started = false;
+}
 
-function animate() {
-  requestAnimationFrame(animate);
+function currentPlatforms() {
+  // If in a moment room, only that room's platforms are "active" for collision? 
+  // We'll keep all platforms but moment rooms far away; player only near one set.
+  return platforms;
+}
+
+function updatePlayer(dt) {
+  if (state.win || state.lose) return;
+  // movement input
+  const forward = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+  const right = new THREE.Vector3(Math.cos(state.yaw), 0, Math.sin(state.yaw));
+  let move = new THREE.Vector3();
+  if (keys['KeyW']) move.add(forward);
+  if (keys['KeyS']) move.sub(forward);
+  if (keys['KeyA']) move.sub(right);
+  if (keys['KeyD']) move.add(right);
+  if (move.length() > 0) move.normalize();
+  const speed = keys['ShiftLeft'] ? 7 : 4;
+  state.velocity.x = move.x * speed;
+  state.velocity.z = move.z * speed;
+
+  // gravity
+  state.velocity.y -= 18 * dt;
+  if (keys['Space'] && state.onGround) { state.velocity.y = 7; state.onGround = false; }
+
+  // integrate
+  player.position.addScaledVector(state.velocity, dt);
+
+  // collision with platforms: stand on top if within bounds and lit
+  state.onGround = false;
+  for (const p of currentPlatforms()) {
+    if (!p.lit) continue; // glass holds weight only while lit
+    const m = p.mesh;
+    const halfW = p.w / 2, halfD = p.d / 2;
+    const px = player.position.x - m.position.x;
+    const pz = player.position.z - m.position.z;
+    if (Math.abs(px) < halfW + 0.35 && Math.abs(pz) < halfD + 0.35) {
+      const top = m.position.y + 0.1;
+      if (player.position.y - 0.8 <= top && player.position.y - 0.8 + state.velocity.y * dt >= top - 0.5 && state.velocity.y <= 0) {
+        player.position.y = top + 0.8;
+        state.velocity.y = 0;
+        state.onGround = true;
+        // update respawn if on solid ground
+        state.respawn.copy(player.position);
+      }
+    }
+  }
+
+  // fall death
+  if (player.position.y < -20) {
+    state.health--;
+    if (state.health <= 0) { state.lose = true; showOverlay('Shattered', 'No seeds left. The garden resets.'); }
+    else {
+      player.position.copy(state.respawn);
+      state.velocity.set(0, 0, 0);
+    }
+  }
+
+  // camera follow
+  camera.position.copy(player.position).add(new THREE.Vector3(0, 0.6, 0));
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = state.yaw;
+  camera.rotation.x = state.pitch;
+
+  // interact planting
+  if (keys['KeyE']) {
+    keys['KeyE'] = false; // consume
+    tryPlant();
+    tryPortal();
+  }
+  // rotate nearest plant
+  if (keys['KeyQ'] || keys['KeyF']) {
+    const rot = keys['KeyQ'] ? -0.15 : 0.15;
+    keys['KeyQ'] = false; keys['KeyF'] = false;
+    let nearest = null, nd = 3;
+    for (const pl of plants) {
+      const d = pl.mesh.position.distanceTo(player.position);
+      if (d < nd) { nd = d; nearest = pl; }
+    }
+    if (nearest) nearest.blade.rotation.y += rot;
+  }
+}
+
+function tryPlant() {
+  if (state.seeds <= 0) return;
+  for (const s of soils) {
+    if (s.planted) continue;
+    const d = s.mesh.position.distanceTo(player.position);
+    if (d < 2.2) {
+      s.planted = true;
+      state.seeds--;
+      const plant = makePlant(s.mesh.position.clone().add(new THREE.Vector3(0, 0.1, 0)));
+      s.plant = plant;
+      // assign portal room if this soil is in moment? We'll assign first 3 planted as portals to rooms
+      if (state.moments < 3 && plants.filter(p => p.portalRoom !== null).length < 3) {
+        // assign next unassigned room
+        const used = plants.map(p => p.portalRoom).filter(v => v !== null);
+        for (let i = 0; i < 3; i++) {
+          if (!used.includes(i)) { plant.portalRoom = i; break; }
+        }
+      }
+      break;
+    }
+  }
+}
+
+function tryPortal() {
+  for (const pl of plants) {
+    if (!pl.lit) continue;
+    const d = pl.mesh.position.distanceTo(player.position);
+    if (d < 1.8 && pl.portalRoom !== null) {
+      // teleport to moment room
+      const room = momentRooms[pl.portalRoom];
+      state.momentReturn = { plant: pl, pos: player.position.clone() };
+      player.position.copy(room.platforms[0].mesh.position.clone().add(new THREE.Vector3(0, 2, 0)));
+      state.velocity.set(0, 0, 0);
+      state.inMoment = true;
+      return;
+    }
+  }
+  // if in moment, E returns and collects the moment
+  if (state.inMoment) {
+    if (state.momentReturn) {
+      state.moments = Math.min(state.momentGoal, state.moments + 1);
+      growTree();
+      chime();
+      state.inMoment = false;
+      player.position.copy(state.momentReturn.pos);
+      state.velocity.set(0, 0, 0);
+      state.momentReturn = null;
+      checkWin();
+    }
+    return;
+  }
+}
+
+function checkWin() {
+  if (state.moments >= state.momentGoal) {
+    // bloom tree
+    tree.children.forEach(c => { if (c.material) { c.material.color.set(0xffd700); c.material.opacity = 0.9; c.material.emissive = new THREE.Color(0xffaa00); } });
+    state.win = true;
+    showOverlay('The tree blooms', 'The sky fills with light. You win.');
+  }
+}
+
+function showOverlay(title, text) {
+  overlay.classList.remove('hidden');
+  overlay.querySelector('h1').textContent = title;
+  overlay.querySelector('p').textContent = text;
+  state.started = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+
+// ---------- Echoes update ----------
+function updateEchoes(dt) {
+  for (const e of echoes) {
+    if (!e.alive) continue;
+    // chase player if close, else wander
+    const toP = player.position.clone().sub(e.mesh.position);
+    const dist = toP.length();
+    if (dist < 18 && dist > 0.1) {
+      const dir = toP.normalize();
+      e.velocity.x += dir.x * 1.2 * dt * 10;
+      e.velocity.z += dir.z * 1.2 * dt * 10;
+    } else {
+      e.velocity.x += (Math.random() - 0.5) * 0.5 * dt * 10;
+      e.velocity.z += (Math.random() - 0.5) * 0.5 * dt * 10;
+    }
+    e.velocity.x = Math.max(-3, Math.min(3, e.velocity.x));
+    e.velocity.z = Math.max(-3, Math.min(3, e.velocity.z));
+    e.mesh.position.addScaledVector(e.velocity, dt);
+    // keep on ground-ish
+    if (e.mesh.position.y < 0.5) e.mesh.position.y = 0.5;
+    // dissolve in light
+    let inLight = false;
+    for (const p of platforms) {
+      if (p.lit && p.mesh.position.distanceTo(e.mesh.position) < 3) { inLight = true; }
+    }
+    // also if sun directly hits echo
+    if (isLitBySun(e.mesh.position, null)) inLight = true;
+    if (inLight) {
+      scene.remove(e.mesh);
+      e.alive = false;
+      continue;
+    }
+    // hit player
+    if (e.mesh.position.distanceTo(player.position) < 1.0) {
+      state.health--;
+      // knockback
+      const dir = player.position.clone().sub(e.mesh.position).normalize();
+      state.velocity.add(dir.multiplyScalar(5));
+      // remove echo temporarily? dissolve by moving away
+      e.mesh.position.add(new THREE.Vector3((Math.random()-0.5)*4, 0, (Math.random()-0.5)*4));
+      if (state.health <= 0) { state.lose = true; showOverlay('Shattered', 'An echo caught you.'); }
+    }
+  }
+  // respawn echoes if all dead
+  if (echoes.every(e => !e.alive)) {
+    echoes.length = 0;
+    spawnEcho(new THREE.Vector3(2, 1, -2));
+    spawnEcho(new THREE.Vector3(-3, 1, 3));
+  }
+}
+
+// ---------- HUD ----------
+const hud = document.getElementById('hud');
+function updateHUD() {
+  hud.textContent = `Health (cracks): ${state.health}\nSeeds: ${state.seeds}\nMoments: ${state.moments}/${state.momentGoal}\n${state.inMoment ? 'In a moment. Find a lit plant to return.' : ''}`;
+}
+
+// ---------- Dust motes ----------
+const dustCount = 400;
+const dustGeo = new THREE.BufferGeometry();
+const dustPos = new Float32Array(dustCount * 3);
+for (let i = 0; i < dustCount; i++) {
+  dustPos[i*3] = (Math.random()-0.5)*60;
+  dustPos[i*3+1] = Math.random()*20;
+  dustPos[i*3+2] = (Math.random()-0.5)*60;
+}
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dustMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.08, transparent: true, opacity: 0.35, depthWrite: false });
+const dust = new THREE.Points(dustGeo, dustMat);
+scene.add(dust);
+
+// ---------- Main loop ----------
+let last = performance.now();
+function loop() {
+  requestAnimationFrame(loop);
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  if (state.started && !state.win && !state.lose) {
+    updateSun(dt);
+    traceLight();
+    updatePlayer(dt);
+    updateEchoes(dt);
+  } else {
+    updateSun(dt * 0.5);
+    traceLight();
+  }
+
+  // player crack visual
+  const pm = player.material;
+  pm.opacity = 0.5 + state.health * 0.12;
+  if (state.health <= 1) pm.color.set(0xff8888); else pm.color.set(0xbfeaff);
+
+  // visual: lit platforms glow
+  for (const p of platforms) {
+    const m = p.mesh;
+    if (p.lit) {
+      m.material.emissive = new THREE.Color(0x66aaff);
+      m.material.emissiveIntensity = 0.4;
+      m.material.opacity = 0.85;
+    } else {
+      m.material.emissive = new THREE.Color(0x000000);
+      m.material.emissiveIntensity = 0;
+      m.material.opacity = 0.5;
+    }
+  }
+  for (const pl of plants) {
+    if (pl.lit) {
+      pl.blade.material.emissive = new THREE.Color(0xffdd88);
+      pl.blade.material.emissiveIntensity = 0.6;
+    } else {
+      pl.blade.material.emissive = new THREE.Color(0x000000);
+      pl.blade.material.emissiveIntensity = 0;
+    }
+  }
+
+  dust.rotation.y += dt * 0.05;
+  updateHUD();
   renderer.render(scene, camera);
 }
-animate();
+loop();
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});

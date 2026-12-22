@@ -1,2 +1,2 @@
 import { defineConfig } from 'vite';
-export default defineConfig({ base: '/hydro/' });
+export default defineConfig({ base: '/glassgarden/' });

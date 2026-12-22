@@ -1,18 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hydro</title>
-    <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
-      canvas { display: block; }
-    </style>
-  </head>
-  <body>
-    <script type="importmap">
-      { "imports": { "three": "https://esm.sh/three@0.160.0" } }
-    </script>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glassgarden</title>
+  <style>
+    html, body { margin: 0; padding: 0; overflow: hidden; background: #000; font-family: sans-serif; }
+    #hud { position: fixed; top: 12px; left: 12px; color: #dff; text-shadow: 0 0 4px #000; z-index: 5; pointer-events: none; white-space: pre-line; }
+    #msg { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); color: #fff; text-shadow: 0 0 4px #000; z-index: 5; pointer-events: none; }
+    #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.7); color: #fff; z-index: 10; text-align: center; padding: 20px; }
+    #overlay.hidden { display: none; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <div id="hud"></div>
+  <div id="msg">Click to look. WASD move, Space jump, E plant/portal, Q/F rotate plant, R reset.</div>
+  <div id="overlay">
+    <div>
+      <h1>Glassgarden</h1>
+      <p>You are a gardener made of glass.</p>
+      <p>Grow plants that are windows into other times. Walk on glass only while light touches it.</p>
+      <p>Click to begin.</p>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
 </html>
