@@ -54,6 +54,7 @@ scene.add(player);
 // ---------- Platforms (glass panes) ----------
 // Each platform: { mesh, lit, basePos }
 const platforms = [];
+const soils = [];
 function addPlatform(x, y, z, w, d, color = 0x9fd6ff) {
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(w, 0.2, d),
@@ -88,7 +89,6 @@ for (const room of momentRooms) {
 }
 
 // Soil patches
-const soils = [];
 function addSoil(x, y, z) {
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.2, 12), new THREE.MeshStandardMaterial({ color: 0x5a3a20 }));
   mesh.position.set(x, y + 0.1, z);
