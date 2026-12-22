@@ -324,9 +324,33 @@ window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'K
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
 const overlay = document.getElementById('overlay');
+let windNode = null;
+function startWind() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (windNode) return;
+    const bufferSize = audioCtx.sampleRate * 2;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 400;
+    filter.Q.value = 0.5;
+    const g = audioCtx.createGain();
+    g.gain.value = 0.02;
+    src.connect(filter); filter.connect(g); g.connect(audioCtx.destination);
+    src.start();
+    windNode = src;
+  } catch (e) {}
+}
 function begin() {
   if (state.started) return;
   state.started = true; overlay.classList.add('hidden'); renderer.domElement.requestPointerLock();
+  startWind();
 }
 renderer.domElement.addEventListener('click', () => {
   if (!state.started) begin();
