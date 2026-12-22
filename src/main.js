@@ -36,6 +36,7 @@ const state = {
   pitch: 0,
   pointerLocked: false,
   camMode: 'first',
+  timeFrozen: false,
   inMoment: false,
   momentReturn: null,
   win: false,
@@ -300,6 +301,7 @@ load();
 // sunDir: direction from scene toward sun
 let sunAngle = 0;
 function updateSun(dt) {
+  if (state.timeFrozen) return;
   sunAngle += dt * 0.3;
   const r = 40;
   sun.position.set(Math.cos(sunAngle) * r, 25, Math.sin(sunAngle) * r);
@@ -380,6 +382,7 @@ const keys = {};
 window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyH') { const h = document.getElementById('help'); if (h) h.style.display = h.style.display === 'flex' ? 'none' : 'flex'; }
  if (e.code === 'KeyM') { const mm = document.getElementById('minimap'); if (mm) mm.style.display = mm.style.display === 'none' ? 'block' : 'none'; }
  if (e.code === 'KeyV') { state.camMode = state.camMode === 'first' ? 'third' : 'first'; }
+ if (e.code === 'KeyN') { state.timeFrozen = !state.timeFrozen; toast(state.timeFrozen ? 'Sun frozen' : 'Sun moving'); }
  if (e.code === 'KeyU') { state.muted = !state.muted; toast(state.muted ? 'Muted' : 'Unmuted'); try { if (audioCtx) { if (state.muted) audioCtx.suspend(); else audioCtx.resume(); } } catch (e) {} }
  if (e.code === 'KeyX') {
    let nearest = null, nd = 2.5;
