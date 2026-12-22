@@ -348,7 +348,8 @@ function traceLight() {
 
 // ---------- Collision / movement ----------
 const keys = {};
-window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyH') { const h = document.getElementById('help'); if (h) h.style.display = h.style.display === 'flex' ? 'none' : 'flex'; } });
+window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyH') { const h = document.getElementById('help'); if (h) h.style.display = h.style.display === 'flex' ? 'none' : 'flex'; }
+ if (e.code === 'KeyM') { const mm = document.getElementById('minimap'); if (mm) mm.style.display = mm.style.display === 'none' ? 'block' : 'none'; } });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
 const overlay = document.getElementById('overlay');
