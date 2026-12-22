@@ -16,7 +16,19 @@
 <body>
   <div id="hud"></div>
   <canvas id="minimap" width="120" height="120" style="position:fixed;bottom:12px;right:12px;border:1px solid #88aaff;background:rgba(0,0,0,0.5);z-index:5;"></canvas>
-  <div id="msg">Click to look. WASD move, Space jump, E plant/portal, Q/F rotate plant, R reset.</div>
+  <div id="msg">Click to look. WASD move, Space jump, E plant/portal, Q/F rotate plant, H help, R reset.</div>
+  <div id="help" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.75);color:#fff;z-index:12;text-align:left;padding:30px;">
+    <div style="max-width:520px;">
+      <h2>How to play</h2>
+      <p>Glass holds weight only while light touches it. Watch the moving sun.</p>
+      <p>Plant seeds (E) near soil. Shift+E plants a prism that splits beams.</p>
+      <p>Rotate a plant with Q/F to aim its beam.</p>
+      <p>A lit plant is a portal: step in, press E to collect a moment and return.</p>
+      <p>Echoes dissolve in light; heavy ones deal 2 damage.</p>
+      <p>Collect 3 moments to bloom the central tree.</p>
+      <p>R resets. H closes this help.</p>
+    </div>
+  </div>
   <div id="overlay">
     <div>
       <h1>Glassgarden</h1>

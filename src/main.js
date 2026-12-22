@@ -296,7 +296,7 @@ function traceLight() {
 
 // ---------- Collision / movement ----------
 const keys = {};
-window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyR') reset(); });
+window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyH') { const h = document.getElementById('help'); if (h) h.style.display = h.style.display === 'flex' ? 'none' : 'flex'; } });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
 const overlay = document.getElementById('overlay');
